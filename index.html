@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ENAMED 2027</title>
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ENAMED 2027" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="ENAMED 2027" class="brand-icon" />
+        <div class="brand-text">
+          <h1>ENAMED 2027</h1>
+          <span id="syncLabel" class="sync-label">Carregando...</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Buscar" title="Buscar aula">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        </button>
+        <button id="refreshBtn" class="icon-btn" type="button" aria-label="Atualizar" title="Atualizar progresso">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </button>
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Alternar tema" title="Alternar tema">🌙</button>
+      </div>
+    </header>
+
+    <div id="searchBar" class="search-bar hidden">
+      <input id="searchInput" type="search" placeholder="Buscar aula, tema ou especialidade..." autocomplete="off" />
+      <button id="clearSearchBtn" class="chip-btn" type="button">Limpar</button>
+    </div>
+
+    <div id="offlineBanner" class="offline-banner hidden">
+      Modo offline — exibindo último progresso salvo no aparelho.
+    </div>
+
+    <main class="main">
+      <!-- 2x2 KPI GRID -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Progresso Geral</div>
+          <div class="kpi-val"><span id="kpiDone">0</span> <small>/ <span id="kpiTotal">895</span></small></div>
+          <div class="progress-track"><div id="kpiBar" class="progress-fill" style="width:0%"></div></div>
+          <div class="kpi-sub" id="kpiPct">0,0% concluído</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Horas Assistidas</div>
+          <div class="kpi-val"><span id="kpiHoursDone">0,0</span> <small>/ <span id="kpiHoursTotal">520,3</span>h</small></div>
+          <div class="kpi-sub" id="kpiHoursRem">520,3h restantes</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label-row">
+            <span class="kpi-label">Meta Diária</span>
+            <select id="speedSelect" class="speed-select" aria-label="Velocidade">
+              <option value="1">1x</option>
+              <option value="1.1">1.1x</option>
+              <option value="1.2">1.2x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.3">1.3x</option>
+              <option value="1.4">1.4x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2x</option>
+            </select>
+          </div>
+          <div class="kpi-val"><span id="kpiDaily">0,00</span> <small>h/dia</small></div>
+          <div class="kpi-sub" id="kpiDaysRem">— dias úteis</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Streak</div>
+          <div class="kpi-val"><span id="kpiStreak">0</span> <small>dias 🔥</small></div>
+          <div class="streak-row">
+            <div id="streakHeatmap" class="heatmap-row"></div>
+            <span class="kpi-sub" id="kpiBest">Rec: 0d</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEARCH VIEW -->
+      <section id="view-search" class="view hidden">
+        <div class="section-head">
+          <span id="searchCount" class="muted">0 resultados</span>
+        </div>
+        <div id="searchResults" class="lesson-stack"></div>
+      </section>
+
+      <!-- TAB: SEMANA -->
+      <section id="view-week" class="view active">
+        <div class="week-nav">
+          <button id="prevWeekBtn" class="nav-btn" type="button" aria-label="Semana anterior">←</button>
+          <div class="week-nav-center">
+            <strong id="weekNavTitle">Semana 1 / 33</strong>
+            <span id="weekNavDates" class="muted"></span>
+          </div>
+          <button id="nextWeekBtn" class="nav-btn" type="button" aria-label="Próxima semana">→</button>
+          <button id="todayBtn" class="chip-btn accent" type="button">Hoje</button>
+        </div>
+        <div id="weekDays" class="days-stack"></div>
+      </section>
+
+      <!-- TAB: SEMANAS -->
+      <section id="view-weeks" class="view hidden">
+        <div class="filters-row">
+          <select id="filterRotation">
+            <option value="">Todos os rodízios</option>
+          </select>
+          <select id="filterStatus">
+            <option value="">Todas as semanas</option>
+            <option value="current">Semana atual</option>
+            <option value="past">Passadas</option>
+            <option value="future">Futuras</option>
+            <option value="done">Concluídas</option>
+            <option value="pending">Pendentes</option>
+          </select>
+        </div>
+        <div id="weeksList" class="weeks-stack"></div>
+      </section>
+
+      <!-- TAB: ATRASADOS -->
+      <section id="view-overdue" class="view hidden">
+        <div id="overdueSummary" class="overdue-summary"></div>
+        <div id="overdueList" class="lesson-stack"></div>
+      </section>
+    </main>
+
+    <!-- FIXED BOTTOM TAB BAR -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="bnav-btn active" data-tab="week" type="button">
+        <span class="bnav-ico">📅</span>
+        <span class="bnav-lbl">Semana</span>
+      </button>
+      <button class="bnav-btn" data-tab="weeks" type="button">
+        <span class="bnav-ico">🗂️</span>
+        <span class="bnav-lbl">Semanas</span>
+      </button>
+      <button class="bnav-btn" data-tab="overdue" type="button">
+        <span class="bnav-ico-wrap">
+          <span class="bnav-ico">⚠️</span>
+          <span id="overdueBadge" class="bnav-badge hidden">0</span>
+        </span>
+        <span class="bnav-lbl">Atrasados</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
