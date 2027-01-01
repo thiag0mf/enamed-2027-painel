@@ -1,4 +1,4 @@
-const CACHE_NAME = "enamed-2027-pwa-v4";
+const CACHE_NAME = "enamed-2027-pwa-v5";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
