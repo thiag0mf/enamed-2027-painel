@@ -1,4 +1,4 @@
-/* ENAMED 2027 — Mobile PWA (Read-Only Progress Dashboard) */
+/* ENAMED 2027 — Mobile PWA (Editorial design-v2, read-only) */
 const state = {
   data: null,
   today: "",
@@ -10,22 +10,34 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+const CHECK_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+const MONTHS_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 function localTodayIso() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function fmtDateBR(iso) { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; }
 function fmtDateShort(iso) { if (!iso) return ""; const [, m, d] = iso.split("-"); return `${d}/${m}`; }
+function fmtDateLong(iso) {
+  if (!iso) return "";
+  const [, m, d] = iso.split("-");
+  return `${Number(d)} de ${MONTHS_PT[Number(m) - 1]}`;
+}
+function fmtRangeLong(startIso, endIso) {
+  if (!startIso) return "";
+  if (startIso === endIso) return `${fmtDateLong(startIso)} de ${startIso.slice(0, 4)}`;
+  const [, sm, sd] = startIso.split("-");
+  const [ey, em, ed] = endIso.split("-");
+  if (sm === em) return `${Number(sd)} a ${Number(ed)} de ${MONTHS_PT[Number(sm) - 1]} de ${ey}`;
+  return `${Number(sd)} de ${MONTHS_PT[Number(sm) - 1]} a ${Number(ed)} de ${MONTHS_PT[Number(em) - 1]}`;
+}
 function fmtHours(sec) { return (sec / 3600).toFixed(1).replace(".", ","); }
 function fmtDurHM(sec) {
   const m = Math.round(sec / 60);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60), r = m % 60;
-  return r === 0 ? `${h}h` : `${h}h${String(r).padStart(2, "0")}m`;
+  return r === 0 ? `${h}h` : `${h}h ${String(r).padStart(2, "0")}m`;
 }
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -35,7 +47,16 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.remove("hidden");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.add("hidden"), 2500);
+  showToast._t = setTimeout(() => t.classList.add("hidden"), 2400);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const isDark = theme === "dark";
+  $("themeIconMoon").classList.toggle("hidden", !isDark);
+  $("themeIconSun").classList.toggle("hidden", isDark);
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = isDark ? "#0f0f11" : "#fafaf9";
 }
 
 function getEffectiveDate(lesson) {
@@ -93,16 +114,15 @@ function renderKPIs() {
   $("kpiDone").textContent = done;
   $("kpiTotal").textContent = all.length;
   $("kpiBar").style.width = `${pct.toFixed(1)}%`;
-  $("kpiPct").textContent = `${pct.toFixed(1).replace(".", ",")}% concluído`;
+  $("kpiPct").textContent = `${Math.round(pct)}%`;
   $("kpiHoursDone").textContent = fmtHours(doneSec);
   $("kpiHoursTotal").textContent = fmtHours(totalSec);
-  $("kpiHoursRem").textContent = `${fmtHours(remSec)}h restantes`;
-  $("kpiDaily").textContent = dailyH.toFixed(2).replace(".", ",");
-  $("kpiDaysRem").textContent = `${remDays} dias úteis · ${spd}x`;
+  $("kpiDaily").textContent = `${dailyH.toFixed(2).replace(".", ",")} h/dia`;
+  $("kpiDaysRem").textContent = `(${remDays}d)`;
 
   const sk = (state.data.progress && state.data.progress.streak) || { current_streak: 0, best_streak: 0, heatmap: [] };
   $("kpiStreak").textContent = sk.current_streak || 0;
-  $("kpiBest").textContent = `Rec: ${sk.best_streak || 0}d`;
+  $("kpiBest").textContent = `Rec. ${sk.best_streak || 0}d`;
   const hm = $("streakHeatmap");
   hm.innerHTML = "";
   for (const c of (sk.heatmap || [])) {
@@ -115,7 +135,7 @@ function renderKPIs() {
   const upd = state.data.updated_at ? state.data.updated_at.replace("T", " ").slice(0, 16) : "";
   if (upd) {
     const [dPart, tPart] = upd.split(" ");
-    $("syncLabel").textContent = `Sincronizado ${fmtDateShort(dPart)} às ${tPart}`;
+    $("syncLabel").textContent = `Atualizado ${fmtDateShort(dPart)} às ${tPart}`;
   } else {
     $("syncLabel").textContent = "Acompanhe seu progresso";
   }
@@ -123,34 +143,35 @@ function renderKPIs() {
 
 function buildLessonRow(lesson, showDate = false, isOverdue = false) {
   const prog = getProg(lesson.id);
-  const pct = prog.watched ? Math.max(prog.watched_pct || 100, 90) : (prog.watched_pct || 0);
-  const statusIco = prog.watched ? "✅" : pct > 0 ? "⏳" : "⬜";
-  const partLabel = lesson.total_partes_pasta > 1 ? ` · Parte ${lesson.parte_ordem}/${lesson.total_partes_pasta}` : "";
-  const arTag = lesson.is_fallback_ar ? `<span class="ar-pill">AR</span>` : "";
-  const dnaTag = lesson.dna_tier === "top20"
-    ? `<span class="dna-pill top20">🔥 Top 20</span>`
-    : lesson.dna_tier === "alta"
-    ? `<span class="dna-pill alta">⭐ Alta Inc.</span>`
-    : "";
-  const dateTag = showDate ? `<span class="dur-pill">📅 ${fmtDateShort(getEffectiveDate(lesson))}</span>` : "";
-  const pctTxt = prog.watched ? "Concluída" : pct > 0 ? `${Math.round(pct)}%` : "Pendente";
+  const pct = prog.watched ? 100 : (prog.watched_pct || 0);
+  const inProg = !prog.watched && pct >= 2;
+  const partLabel = lesson.total_partes_pasta > 1 ? ` (Parte ${lesson.parte_ordem}/${lesson.total_partes_pasta})` : "";
+
+  const metaParts = [
+    escapeHtml(lesson.titulo + partLabel),
+    escapeHtml(lesson.subespecialidade),
+    fmtDurHM(lesson.duration_sec / state.speed),
+  ];
+  if (showDate) metaParts.push(fmtDateShort(getEffectiveDate(lesson)));
+
+  let flagHtml = "";
+  if (lesson.dna_tier === "top20") {
+    flagHtml = ` · <span class="lesson-flag">Top 20</span>`;
+  } else if (lesson.dna_tier === "alta") {
+    flagHtml = ` · <span class="lesson-flag high">Alta incidência</span>`;
+  }
+  if (lesson.is_fallback_ar) {
+    flagHtml += ` · <span class="lesson-flag warn">Aula resumo</span>`;
+  }
 
   const el = document.createElement("div");
-  el.className = "lesson-row" + (prog.watched ? " watched" : "") + (isOverdue ? " overdue-item" : "");
+  el.className = "lesson-row" + (prog.watched ? " watched" : inProg ? " in-progress" : "") + (isOverdue ? " overdue-item" : "");
   el.innerHTML = `
-    <span class="st-ico">${statusIco}</span>
+    <span class="status-dot" aria-hidden="true">${prog.watched ? CHECK_SVG : ""}</span>
     <div class="lesson-info">
       <div class="lesson-tema">${escapeHtml(lesson.tema)}</div>
-      <div class="lesson-sub">${escapeHtml(lesson.titulo)}${partLabel}</div>
-      <div class="meta-row">
-        <span class="spec-pill">${escapeHtml(lesson.subespecialidade)}</span>
-        ${dnaTag}
-        ${arTag}
-        <span class="dur-pill">⏱ ${fmtDurHM(lesson.duration_sec / state.speed)}</span>
-        ${dateTag}
-        <span class="pct-pill">${pctTxt}</span>
-      </div>
-      ${pct > 0 ? `<div class="mini-bar"><div class="mini-fill" style="width:${Math.min(100, pct)}%"></div></div>` : ""}
+      <div class="lesson-subline">${metaParts.join(" · ")}${flagHtml}</div>
+      ${inProg ? `<div class="mini-bar"><div class="mini-fill" style="width:${Math.min(100, pct)}%"></div></div>` : ""}
     </div>
   `;
   return el;
@@ -159,8 +180,8 @@ function buildLessonRow(lesson, showDate = false, isOverdue = false) {
 function renderWeek() {
   const weeks = state.data.weeks;
   const w = weeks.find((x) => x.week === state.selectedWeekNum) || weeks[0];
-  $("weekNavTitle").textContent = `Semana ${w.week} / ${weeks.length}`;
-  $("weekNavDates").textContent = `${fmtDateShort(w.start_date)} → ${fmtDateShort(w.end_date)}`;
+  $("weekNavTitle").textContent = `Semana ${w.week}`;
+  $("weekNavDates").textContent = fmtRangeLong(w.start_date, w.end_date);
   $("prevWeekBtn").disabled = w.week <= 1;
   $("nextWeekBtn").disabled = w.week >= weeks.length;
 
@@ -170,30 +191,30 @@ function renderWeek() {
   for (const d of state.data.days) dayMap[d.date] = d;
 
   for (const dStr of w.days) {
-    const info = dayMap[dStr] || { weekday: dStr, rodizio_titulo: "" };
+    const info = dayMap[dStr] || { weekday: dStr };
     const lessons = getLessonsForDate(dStr);
     const totSec = lessons.reduce((acc, l) => acc + l.duration_sec, 0);
     const done = lessons.filter((l) => getProg(l.id).watched).length;
     const isToday = dStr === state.today;
-    const isDone = lessons.length > 0 && done === lessons.length;
 
-    const card = document.createElement("article");
-    card.className = "day-card" + (isToday ? " today" : "") + (isDone ? " done-day" : "");
-    card.innerHTML = `
-      <div class="day-hdr">
-        <div class="day-title">${escapeHtml(info.weekday)} · ${fmtDateShort(dStr)} ${isToday ? '<span class="today-tag">HOJE</span>' : ""}</div>
-        <div class="day-meta">${fmtDurHM(totSec / state.speed)} · ${done}/${lessons.length}</div>
+    const section = document.createElement("section");
+    section.className = "day-section" + (isToday ? " today" : "");
+    section.innerHTML = `
+      <div class="day-head">
+        <h3 class="day-title">${escapeHtml(info.weekday)}, ${fmtDateLong(dStr)} ${isToday ? '<span class="today-pill">Hoje</span>' : ""}</h3>
+        <span class="day-meta">${fmtDurHM(totSec / state.speed)} · ${done}/${lessons.length}</span>
       </div>
-      ${info.rodizio_titulo ? `<div class="day-rot">${escapeHtml(info.rodizio_titulo)}</div>` : ""}
-      <div class="day-lessons"></div>
+      <div class="day-card">
+        <div class="lesson-list"></div>
+      </div>
     `;
-    const list = card.querySelector(".day-lessons");
+    const list = section.querySelector(".lesson-list");
     if (!lessons.length) {
-      list.innerHTML = `<div class="muted" style="font-size:12px;padding:6px 2px">Sem aulas agendadas neste dia.</div>`;
+      list.innerHTML = `<div class="empty-card">Nenhuma aula agendada para este dia.</div>`;
     } else {
       for (const l of lessons) list.appendChild(buildLessonRow(l, false, dStr < state.today && !getProg(l.id).watched));
     }
-    box.appendChild(card);
+    box.appendChild(section);
   }
 }
 
@@ -225,17 +246,17 @@ function renderWeeksList() {
     const totSec = wLessons.reduce((a, l) => a + l.duration_sec, 0);
 
     const card = document.createElement("div");
-    card.className = "week-card" + (isCurrent ? " current" : "") + (isDone ? " completed" : "");
+    card.className = "week-card" + (isCurrent ? " current" : "");
     card.innerHTML = `
       <div class="wc-top">
         <span class="wc-num">Semana ${w.week}</span>
         <span class="wc-badge ${stCls}">${stTxt}</span>
       </div>
-      <div class="wc-dates">${fmtDateBR(w.start_date)} → ${fmtDateBR(w.end_date)}</div>
+      <div class="wc-dates">${fmtDateBR(w.start_date)} – ${fmtDateBR(w.end_date)}</div>
       <div class="wc-rot">${escapeHtml(w.rodizio_label || "")}</div>
       <div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(0)}%"></div></div>
       <div class="wc-foot">
-        <span>${done}/${total} aulas (${pct.toFixed(0)}%)</span>
+        <span>${done}/${total} aulas (${Math.round(pct)}%)</span>
         <span>${fmtDurHM(totSec / state.speed)}</span>
       </div>
     `;
@@ -256,16 +277,14 @@ function renderOverdue() {
   badge.classList.toggle("hidden", list.length === 0);
 
   const totSec = list.reduce((a, x) => a + x.lesson.duration_sec, 0);
-  const sum = $("overdueSummary");
-  sum.classList.toggle("has-items", list.length > 0);
-  sum.textContent = list.length
-    ? `${list.length} aula(s) atrasada(s) · ${fmtHours(totSec / state.speed)}h (${state.speed}x)`
-    : "Nenhuma aula atrasada 🎉 Você está em dia!";
+  $("overdueSummary").textContent = list.length
+    ? `${list.length} ${list.length === 1 ? "aula atrasada" : "aulas atrasadas"} · ${fmtHours(totSec / state.speed)} h em ${state.speed}x`
+    : "Nenhuma aula atrasada.";
 
   const box = $("overdueList");
   box.innerHTML = "";
   if (!list.length) {
-    box.innerHTML = `<div class="empty-card">Tudo em dia com o cronograma!</div>`;
+    box.innerHTML = `<div class="empty-card">Você está em dia com o cronograma.</div>`;
     return;
   }
   for (const { lesson } of list) box.appendChild(buildLessonRow(lesson, true, true));
@@ -342,8 +361,8 @@ async function fetchData(showFeedback = false) {
       state._initialized = true;
     }
     renderAll();
-    if (showFeedback) showToast("Progresso atualizado!");
-  } catch (err) {
+    if (showFeedback) showToast("Progresso atualizado");
+  } catch {
     const cached = localStorage.getItem("enamed_cached_data");
     if (cached && !state.data) {
       state.data = JSON.parse(cached);
@@ -363,17 +382,13 @@ async function fetchData(showFeedback = false) {
 
 function bindEvents() {
   const savedTheme = localStorage.getItem("enamed_theme") || "dark";
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  $("themeBtn").textContent = savedTheme === "dark" ? "🌙" : "☀️";
+  applyTheme(savedTheme);
   $("speedSelect").value = String(state.speed);
 
   $("themeBtn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    $("themeBtn").textContent = next === "dark" ? "🌙" : "☀️";
+    applyTheme(next);
     localStorage.setItem("enamed_theme", next);
-    const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.content = next === "dark" ? "#0b1120" : "#f1f5f9";
   });
 
   $("refreshBtn").addEventListener("click", () => fetchData(true));
