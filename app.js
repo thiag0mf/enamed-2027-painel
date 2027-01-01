@@ -132,12 +132,6 @@ function buildLessonRow(lesson, showDate = false, isOverdue = false) {
     : lesson.dna_tier === "alta"
     ? `<span class="dna-pill alta">⭐ Alta Inc.</span>`
     : "";
-  let accTag = "";
-  if ((prog.q_total || 0) > 0) {
-    const qp = Number(prog.q_pct || 0);
-    const qCls = qp >= 85 ? "acc-ok" : qp >= 70 ? "acc-warn" : "acc-bad";
-    accTag = `<span class="acc-pill ${qCls}">🎯 ${Math.round(qp)}% (${prog.q_correct}/${prog.q_total})</span>`;
-  }
   const dateTag = showDate ? `<span class="dur-pill">📅 ${fmtDateShort(getEffectiveDate(lesson))}</span>` : "";
   const pctTxt = prog.watched ? "Concluída" : pct > 0 ? `${Math.round(pct)}%` : "Pendente";
 
@@ -152,7 +146,6 @@ function buildLessonRow(lesson, showDate = false, isOverdue = false) {
         <span class="spec-pill">${escapeHtml(lesson.subespecialidade)}</span>
         ${dnaTag}
         ${arTag}
-        ${accTag}
         <span class="dur-pill">⏱ ${fmtDurHM(lesson.duration_sec / state.speed)}</span>
         ${dateTag}
         <span class="pct-pill">${pctTxt}</span>

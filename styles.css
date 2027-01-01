@@ -204,10 +204,6 @@ html, body {
 .dna-pill.alta { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
 html[data-theme="light"] .dna-pill.top20 { color: #c2410c; }
 html[data-theme="light"] .dna-pill.alta { color: #a16207; }
-.acc-pill { font-size: 9.5px; padding: 1.5px 6px; border-radius: 999px; font-weight: 700; }
-.acc-pill.acc-ok { background: var(--ok-soft); color: var(--ok); }
-.acc-pill.acc-warn { background: var(--warn-soft); color: var(--warn); }
-.acc-pill.acc-bad { background: var(--danger-soft); color: var(--danger); }
 .dur-pill { font-size: 10.5px; color: var(--muted); font-weight: 600; }
 .pct-pill { font-size: 10.5px; font-weight: 700; color: var(--accent); }
 .lesson-row.watched .pct-pill { color: var(--ok); }
