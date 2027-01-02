@@ -164,12 +164,16 @@ function buildLessonRow(lesson, showDate = false, isOverdue = false) {
     flagHtml += ` · <span class="lesson-flag warn">Aula resumo</span>`;
   }
 
+  const slideAlertHtml = lesson.missing_full_slide
+    ? `<span class="slide-alert-tag">Sem slide completo</span>`
+    : "";
+
   const el = document.createElement("div");
   el.className = "lesson-row" + (prog.watched ? " watched" : inProg ? " in-progress" : "") + (isOverdue ? " overdue-item" : "");
   el.innerHTML = `
     <span class="status-dot" aria-hidden="true">${prog.watched ? CHECK_SVG : ""}</span>
     <div class="lesson-info">
-      <div class="lesson-tema">${escapeHtml(lesson.tema)}</div>
+      <div class="lesson-tema">${escapeHtml(lesson.tema)}${slideAlertHtml}</div>
       <div class="lesson-subline">${metaParts.join(" · ")}${flagHtml}</div>
       ${inProg ? `<div class="mini-bar"><div class="mini-fill" style="width:${Math.min(100, pct)}%"></div></div>` : ""}
     </div>

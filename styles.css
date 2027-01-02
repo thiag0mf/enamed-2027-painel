@@ -387,6 +387,21 @@
   .lesson-flag { color: var(--text); font-weight: 600; }
   .lesson-flag.high { color: var(--danger); }
   .lesson-flag.warn { color: var(--warn); }
+  .slide-alert-tag {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.45;
+    vertical-align: middle;
+    background: var(--warn-soft);
+    color: var(--warn);
+    letter-spacing: 0;
+    text-decoration: none;
+  }
+  .lesson-row.watched .slide-alert-tag { opacity: 0.65; }
 
   .mini-bar {
     inline-size: 110px;
